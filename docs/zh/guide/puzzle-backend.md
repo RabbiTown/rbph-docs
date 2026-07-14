@@ -88,7 +88,7 @@ type JudgeResult = {
 
 谜题后端提供了多种工作函数，可以修改队伍部分状态，存储各种信息等，实现复杂后端逻辑。
 
-对于调用上下文和提供的工具函数，请参考[谜题后端 - API 参考](/zh/reference/puzzle-backend-api-reference)。
+对于调用上下文和提供的工具函数，请参考[谜题后端 - API 参考](/zh/reference/puzzle-backend-api)。
 
 ## 示例
 
