@@ -8,11 +8,11 @@ hero:
   tagline: 专为兔子们准备的 Puzzle Hunt 平台。
   actions:
     - theme: brand
-      text: 快速开始
+      text: 快速上手
       link: /zh/guide/quick-start
     - theme: alt
-      text: API 参考
-      link: /zh/reference
+      text: 参考
+      link: /zh/reference/backend-config
 
 features:
   - title: Feature A

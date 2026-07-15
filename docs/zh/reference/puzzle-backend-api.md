@@ -4,7 +4,7 @@ outline: deep
 
 # 谜题后端 - API 参考
 
-[谜题后端](/zh/guide/puzzle-backend)中提供了多种工作函数，可用于复杂的谜题逻辑。
+[谜题后端](/zh/guide/puzzle-backend)中提供了多种工具函数，可用于复杂的谜题逻辑。
 
 ## 请求上下文
 
@@ -47,7 +47,7 @@ type JudgeContext = {
 函数应返回一个 `JudgeResult` 作为评测结果，或返回 `undefined` 代表不作评测。
 
 ```ts
-type JudgeAction = 'fail' | 'correct' | 'milestone' | 'start_game' | 'easter_egg' | 'finish_game';
+type JudgeAction = 'fail' | 'correct' | 'milestone' | 'startGame' | 'easterEgg' | 'finishGame';
 
 type JudgeResult = {
   action?: JudgeAction | null;
@@ -77,7 +77,7 @@ type HintPurchaseContext = {
       id: number;
       slug: string;
       name: string;
-      prec: number;
+      precision: number;
       before: number;
       after: number;
       delta: number;
@@ -107,7 +107,7 @@ $team.currency.query(currency: number | string): Currency | null;
 $team.currency.cost(currency: number | string, amount: number, reason?: string | null): boolean;
 $team.currency.add(currency: number | string, amount: number, reason?: string | null): number | null;
 $team.currency.update(currency: number | string, amount: number, reason?: string | null): Currency | null;
-$team.currency.update(currency: number | string, options: { amount?: number; team_growth?: number; hidden?: boolean }, reason?: string | null): Currency | null;
+$team.currency.update(currency: number | string, options: { amount?: number; teamGrowth?: number; hidden?: boolean }, reason?: string | null): Currency | null;
 ```
 
 `$game.currency` 提供当前比赛中任意队伍货币的接口，提供的函数同 `$team.currency`，但是在第一个参数前增加一个 `teamId` 参数用于指定队伍。例如：
@@ -124,29 +124,29 @@ type Currency = {
   slug: string;
   name: string;
   growth: number;
-  base_growth: number;
-  team_growth: number;
-  init_amount: number;
-  prec: number;
+  baseGrowth: number;
+  teamGrowth: number;
+  initialAmount: number;
+  precision: number;
   amount: number;
-  current_amount: number;
-  max_amount: number;
+  currentAmount: number;
+  maxAmount: number;
   hidden: boolean;
-  utime_at: string;
+  updatedAt: string;
 };
 ```
 
 在实际实现中，队伍货币是懒计算的。
 
-- `base_growth` 为该货币全局增长速度，`team_growth` 为该队伍的附加增长速度。`growth` 为两者之和，即队伍的有效增长速度。
-- 每次货币更新时，将记录货币的更新时间 `utime_at` 和当时的货币数量 `amount`。
-- `current_amount` 为本次调用时，根据 `growth`、`utime_at`、`amount` 即时计算的当前货币量，可用于参考。
+- `baseGrowth` 为该货币全局增长速度，`teamGrowth` 为该队伍的附加增长速度。`growth` 为两者之和，即队伍的有效增长速度。
+- 每次货币更新时，将记录货币的更新时间 `updatedAt` 和当时的货币数量 `amount`。
+- `currentAmount` 为本次调用时，根据 `growth`、`updatedAt`、`amount` 即时计算的当前货币量，可用于参考。
 
 在实际实现中，队伍货币只存储为整数。
 
-- `prec` 只用于前端显示确定小数点位置。
+- `precision` 只用于前端显示确定小数点位置。
 - `amount` 等数值为原始存储的整数，而不是前端显示数值。
-- 例如：当 `prec = 2`，`amount = 1_00` 时，前端显示为 `1.00`。
+- 例如：当 `precision = 2`，`amount = 1_00` 时，前端显示为 `1.00`。
 
 #### query
 
@@ -167,7 +167,7 @@ $team.currency.cost(currency: number | string, amount: number, reason?: string |
 
 - 如果提供的货币无效或函数过程中数值溢出，函数返回 `false`，此时不会更新货币。
 - `amount > 0` 时，将扣除队伍货币。当队伍货币不足以扣除时，函数返回 `false`，此时不会实际扣除货币。
-- `amount < 0` 时，将增加队伍货币。当队伍货币增加后超出 `max_amount` 时，函数返回 `false`，此时不会实际增加货币。
+- `amount < 0` 时，将增加队伍货币。当队伍货币增加后超出 `maxAmount` 时，函数返回 `false`，此时不会实际增加货币。
 - `amount === 0` 时，函数返回 `true`，且仍然写入变动记录。
 
 这个操作是原子的，推荐用于购买等场景。
@@ -181,7 +181,7 @@ $team.currency.add(currency: number | string, amount: number, reason?: string | 
 增加或减少队伍货币，写入货币变动记录，并记录原因 `reason`。返回实际变动量，可能为负。
 
 - 如果提供的货币无效，函数返回 `null`，此时不会更新货币。
-- `amount >= 0` 时，增加队伍货币，最多增加到 `max_amount`，超出部分将忽略。
+- `amount >= 0` 时，增加队伍货币，最多增加到 `maxAmount`，超出部分将忽略。
 - `amount < 0` 时，减少队伍货币，最多减少到 `0`，超出部分将忽略。
 - 即使实际变动量为 0，也仍然写入变动记录。
 
@@ -191,7 +191,7 @@ $team.currency.add(currency: number | string, amount: number, reason?: string | 
 
 ```ts
 $team.currency.update(currency: number | string, amount: number, reason?: string | null): Currency | null;
-$team.currency.update(currency: number | string, options: { amount?: number; team_growth?: number; hidden?: boolean }, reason?: string | null): Currency | null;
+$team.currency.update(currency: number | string, options: { amount?: number; teamGrowth?: number; hidden?: boolean }, reason?: string | null): Currency | null;
 ```
 
 修改队伍货币余额或队伍货币设置。返回新的货币状态。
@@ -258,7 +258,7 @@ $this.submission.add(input: BackendSubmissionInput): BackendSubmission;
 $this.solve(submission: BackendSubmission): boolean;
 ```
 
-根据某条提交记录，将当前谜题直接标记为解出。如果这条记录 `action` 为 `finish_game`，则额外标记队伍完赛。
+根据某条提交记录，将当前谜题直接标记为解出。如果这条记录 `action` 为 `finishGame`，则额外标记队伍完赛。
 
 请使用其他函数返回的 `BackendSubmission` 作为参数，而不是自行构造对象，否则可能无法通过后端检查。
 
@@ -279,12 +279,12 @@ $puzzle.assets.readBytes(objectKey: string, relativePath: string): number[];
 
 ```ts
 type AssetFile = {
-  group_id: number;
+  groupId: number;
   backend: string;
-  object_key: string;
-  original_name: string;
-  relative_path: string;
-  mime_type: string;
+  objectKey: string;
+  originalName: string;
+  relativePath: string;
+  mimeType: string;
   size: number;
   sha256: string;
 };
@@ -336,18 +336,18 @@ $this.event.emit(event: string, payload?: unknown): void;
 
 KV 和 Store 存储都有作用域的设定，可分别用于不同场景。
 
-| Scope         | 对应全局对象 | 范围        |
-| ------------- | ------------ | ----------- |
-| `global`      | `$game`      | 比赛全局    |
-| `team`        | `$team`      | 队伍        |
-| `puzzle`      | `$puzzle`    | 谜题        |
-| `team_puzzle` | `$this`      | 队伍 + 谜题 |
+| Scope        | 对应全局对象 | 范围        |
+| ------------ | ------------ | ----------- |
+| `global`     | `$game`      | 比赛全局    |
+| `team`       | `$team`      | 队伍        |
+| `puzzle`     | `$puzzle`    | 谜题        |
+| `teamPuzzle` | `$this`      | 队伍 + 谜题 |
 
 ```ts
 type GlobalScope = { type: 'global' };
 type TeamScope = { type: 'team'; teamId: number };
 type PuzzleScope = { type: 'puzzle'; puzzleId: number };
-type TeamPuzzleScope = { type: 'team_puzzle'; teamId: number; puzzleId: number };
+type TeamPuzzleScope = { type: 'teamPuzzle'; teamId: number; puzzleId: number };
 
 type Scope = GlobalScope | TeamScope | PuzzleScope | TeamPuzzleScope;
 ```

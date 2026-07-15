@@ -11,8 +11,8 @@ hero:
       text: Quick Start
       link: /guide/quick-start
     - theme: alt
-      text: API Reference
-      link: /reference
+      text: Reference
+      link: /reference/backend-config
 
 features:
   - title: Feature A
