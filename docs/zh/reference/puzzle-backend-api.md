@@ -332,6 +332,52 @@ $this.event.emit(event: string, payload?: unknown): void;
 
 谜题后端提供 [KV](/zh/reference/puzzle-backend-kv) 和 [Store](/zh/reference/puzzle-backend-store) 两种存储方式，可用于不同情况下的存储需求，请分别参考对应页面。
 
+#### commit
+
+`$this`、`$team`、`$puzzle` 提供当前作用域的原子提交接口，`$game` 通过第一个参数指定作用域。
+
+```ts
+$this.commit(batch: CommitBatch): CommitResult;
+$team.commit(batch: CommitBatch): CommitResult;
+$puzzle.commit(batch: CommitBatch): CommitResult;
+$game.commit(scope: Scope, batch: CommitBatch): CommitResult;
+```
+
+在一次原子操作中，按版本条件更新 KV 项、追加 Store 文档，或同时执行两者。所有修改位于同一个作用域。
+
+```ts
+type CommitBatch = {
+  writes: {
+    key: string;
+    expectedVersion: string | null;
+    value: unknown;
+    options?: { ttl?: number | null } | null;
+  }[];
+  inserts?: {
+    collection: string;
+    schema?: StoreSchema;
+    value: Record<string, unknown>;
+  }[];
+};
+
+type CommitResult = {
+  applied: boolean;
+  entries: (KvEntry | null)[];
+  documents: StoreDoc[];
+  serverTime: string;
+};
+```
+
+- `writes` 和 `inserts` 至少有一个非空。
+- `writes` 最多包含 16 项，键不能重复。
+- `inserts` 最多包含 32 项。
+
+返回结果有以下三种情况：
+
+- 所有条件满足：返回 `applied: true`，`entries` 为更新后的 KV 项，`documents` 为新插入的文档，两者分别保持输入顺序。
+- 任意版本条件不满足：撤销整批修改，返回 `applied: false`，`entries` 为回滚后重新读取的当前 KV 项，`documents` 为 `[]`。这些项可能被其他请求继续修改，返回结果不会锁定或预留数据。
+- 数据库、索引写入失败，或超过执行时限：撤销整批修改并抛出异常。
+
 #### Scope
 
 KV 和 Store 存储都有作用域的设定，可分别用于不同场景。

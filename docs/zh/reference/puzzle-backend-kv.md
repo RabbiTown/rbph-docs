@@ -13,6 +13,7 @@ KV 适合保存单个状态、计数器和配置。
 ```ts
 kv.get(key: string): unknown | null;
 kv.getEntry(key: string): KvEntry | null;
+kv.getEntries(keys: string[]): (KvEntry | null)[];
 kv.set(key: string, value: unknown, options?: KvOptions | null): KvMutation;
 kv.setIfAbsent(key: string, value: unknown, options?: KvOptions | null): KvMutation;
 kv.increment(key: string, amount?: number, options?: TtlOptions | null): KvMutation;
@@ -46,7 +47,7 @@ type KvMutation = {
 };
 ```
 
-- KV 项每次更新时将增加一次 `version`，便于原子操作。
+- KV 项每次更新时将增加一次 `version`，便于原子操作。版本以十进制字符串表示，请勿转换为 JavaScript 数字，以免丢失精度。
 - `ttl` 代表项的存活时间，使用毫秒作为单位，范围是 1 - 31,536,000,000 毫秒（365 天），提供 `null` 代表永久保存。所有更新项的函数不提供 `options` 时，如果写入项是新键，则默认永久保存；如果写入项是已有键，则默认保留旧的 TTL。
 
 ### get
@@ -57,6 +58,17 @@ kv.getEntry(key: string): KvEntry | null;
 ```
 
 获取指定键的值或详细信息。
+
+### getEntries
+
+```ts
+kv.getEntries(keys: string[]): (KvEntry | null)[];
+```
+
+一次获取多个键的详细信息。
+
+- 返回数组与输入数组的元素按顺序对应。
+- 一次最多读取 128 个键。
 
 ### set
 
